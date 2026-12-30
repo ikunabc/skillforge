@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -34,8 +35,6 @@ def env_in_tmp(tmp_path, monkeypatch):
 
 def _copy_config(tmp_path: Path) -> None:
     """把仓库 config/ 复制到 tmp_path，让 load_config 能找到。"""
-    import shutil
-
     src = Path(__file__).resolve().parents[2] / "config"
     shutil.copytree(src, tmp_path / "config")
 
@@ -63,9 +62,10 @@ def test_create_app_reads_env_file(env_in_tmp, monkeypatch):
 def test_cli_main_loads_env_file(env_in_tmp, monkeypatch):
     _copy_config(env_in_tmp)
 
-    # skills list 读 skills/index.json，指向仓库实际路径避免 FileNotFound
+    # skills list 只需索引，避免依赖 Windows 创建符号链接的权限。
     skills_root = Path(__file__).resolve().parents[2] / "skills"
-    (env_in_tmp / "skills").symlink_to(skills_root, target_is_directory=True)
+    (env_in_tmp / "skills").mkdir()
+    shutil.copy(skills_root / "index.json", env_in_tmp / "skills")
 
     from skillforge.l4_interface import cli
 

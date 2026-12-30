@@ -29,5 +29,9 @@ class RenderError(SkillForgeError):
     """渲染（docx 等）失败。"""
 
 
+class InvalidOutputPath(RenderError):
+    """输出路径不符合目录限制或技能格式。"""
+
+
 class LLMError(SkillForgeError):
     """LLM 调用失败或返回空内容。"""

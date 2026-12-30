@@ -107,11 +107,6 @@ def test_run_file_markdown_skips_render(monkeypatch, tmp_path: Path):
     monkeypatch.delenv("SKILLFORGE_OUTPUT_DIR", raising=False)
 
     orch = Orchestrator.from_config(llm=_StubLLM())
-    monkeypatch.setattr(
-        orch.router,
-        "route",
-        lambda request: RouteDecision(skill="test-skill", confidence=1.0),
-    )
     monkeypatch.setattr(orch.gates, "run", lambda *a, **k: _pass_result())
     monkeypatch.setattr(
         orch.queue,

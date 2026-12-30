@@ -144,3 +144,50 @@ def test_env_var_output_dir_used(tmp_path: Path, monkeypatch):
     assert resp.status_code == 200
     assert resp.json()["output_path"] == "report.docx"
     assert str(tmp_path) not in resp.text
+
+
+def test_explicit_skill_resumes_and_reports_only_written_file(tmp_path):
+    client = _client(allowed_output_dir=tmp_path)
+    headers = {"X-API-Key": API_KEY}
+    out = "reports/result.md"
+    pending = client.post(
+        "/generate", json={"skill": "test-skill", "out_path": out}, headers=headers
+    ).json()
+    assert pending["status"] == "needs_input"
+    assert pending["output_path"] is None
+    assert not (tmp_path / "reports").exists()
+
+    response = client.post(
+        "/generate",
+        json={"session_id": pending["session_id"], "collected": {"topic": "demo"}, "out_path": out},
+        headers=headers,
+    )
+    assert response.json()["output_path"] == out
+    assert "stub" in (tmp_path / out).read_text(encoding="utf-8")
+
+
+def test_unknown_explicit_skill_does_not_fall_back_to_routing():
+    response = _client().post(
+        "/generate",
+        json={"skill": "unknown", "request": "test tests"},
+        headers={"X-API-Key": API_KEY},
+    )
+    assert response.status_code == 404
+
+
+def test_wrong_format_rejected_before_generation(tmp_path):
+    class CountingLLM:
+        calls = 0
+
+        def complete(self, prompt):
+            self.calls += 1
+            return "stub"
+
+    llm = CountingLLM()
+    response = _client(llm=llm, allowed_output_dir=tmp_path).post(
+        "/generate",
+        json={"request": "test tests", "collected": {"topic": "demo"}, "out_path": "bad.docx"},
+        headers={"X-API-Key": API_KEY},
+    )
+    assert response.status_code == 400
+    assert llm.calls == 0
