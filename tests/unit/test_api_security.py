@@ -32,7 +32,7 @@ def _fake_orchestrator(monkeypatch):
                 "gate": None,
                 "missing": None,
                 "message": None,
-                "output_path": None,
+                "output_path": kwargs.get("out_path"),
             }
 
     from skillforge.l3_orchestration.orchestrator import Orchestrator

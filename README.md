@@ -259,7 +259,9 @@ curl -X POST http://127.0.0.1:8000/generate \
 
 > **注意**：`.env` 由 Python 进程加载，**shell 里读不到 `$SKILLFORGE_API_KEY`**。要么 curl 里直接填 key，要么在启动 uvicorn 的 shell 里先 `source .env`（Windows 用 `. .\.env` 需配合脚本，或直接填 key 更省事）。
 
-响应里的 `output_path` 只回显**相对路径**，不泄露服务端绝对路径。`X-Trace-Id` 头可选，为空时服务端自动生成 UUID，并贯通该请求的所有日志。
+已知技能时可直接传 `"skill": "test-skill"`，此时可省略 `request`。指定的技能不存在时返回 404，`out_path` 后缀与技能格式不符时在调用模型前返回 400。
+
+文件写入成功后，响应里的 `output_path` 只回显**相对路径**；未生成文件时为 `null`。续传时如需保存文件，请再次传入 `out_path`。`X-Trace-Id` 头可选，为空时服务端自动生成 UUID，并贯通该请求的所有日志。
 
 ## Agent 宿主
 

@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 
 from skillforge.l3_orchestration.session_store import InMemorySessionStore
 from skillforge.l3_orchestration.task_queue import LLMClient
-from skillforge.shared.paths import PathValidationError, ensure_parent, resolve_output_path
+from skillforge.shared.paths import PathValidationError, resolve_output_path
 from skillforge.shared.types import GateResult
 from skillforge.shared.version import __version__
 
@@ -33,7 +33,7 @@ class GenerateRequest(BaseModel):
     out_path: str | None = Field(
         None,
         description=(
-            "输出相对路径（.docx 或 .pptx），需匹配技能声明的 output。"
+            "输出相对路径（.md、.docx 或 .pptx），需匹配技能声明的 output。"
             "仅在服务端通过 SKILLFORGE_OUTPUT_DIR 配置了输出目录时生效；"
             "未配置时携带此字段的请求返回 403。"
         ),
@@ -251,21 +251,23 @@ def create_app(
             if safe_out is None:
                 # req.out_path 非空时 resolve_output_path 不会返回 None，防御性兜底
                 raise HTTPException(status_code=400, detail="非法输出路径")
-            ensure_parent(safe_out)
             rel_out = safe_out.relative_to(allowed_root.resolve()).as_posix()
 
-        from skillforge.shared.errors import SkillNotFound
+        from skillforge.shared.errors import InvalidOutputPath, SkillNotFound
 
         try:
             trace_id = request.headers.get(trace_header, "")
             result = request.app.state.orchestrator.run(
                 request=req.request,
+                skill_name=req.skill,
                 session_id=req.session_id,
                 collected=req.collected,
                 ask_fn=None,
                 out_path=safe_out,
                 trace_id=trace_id,
             )
+        except InvalidOutputPath as exc:
+            raise HTTPException(status_code=400, detail="非法输出路径") from exc
         except SkillNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except NotImplementedError as exc:
@@ -278,7 +280,7 @@ def create_app(
             gate=_gate_dict(result.get("gate")),
             failures=_failures(result.get("gate")),
             missing=result.get("missing"),
-            output_path=rel_out,
+            output_path=rel_out if result.get("output_path") else None,
             message=result.get("message"),
         )
 

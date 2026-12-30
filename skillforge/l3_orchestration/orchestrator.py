@@ -25,7 +25,7 @@ from skillforge.l3_orchestration.session_store import SessionStore
 from skillforge.l3_orchestration.state_machine import StateMachine
 from skillforge.l3_orchestration.task_queue import LLMClient, TaskQueue
 from skillforge.shared.config import AppConfig, load_config
-from skillforge.shared.errors import RenderError
+from skillforge.shared.errors import InvalidOutputPath, RenderError
 from skillforge.shared.logger import get_logger
 from skillforge.shared.paths import PathValidationError, resolve_output_path
 from skillforge.shared.types import DraftDocument, RouteDecision, SessionPhase, SkillContract
@@ -117,6 +117,10 @@ class Orchestrator:
 
         skill = self.loader.load(decision.skill)
         contract = skill.contract
+        expected = ".md" if contract.output == "markdown" else f".{contract.output}"
+        if out_path is not None:
+            # 生成前拒绝无效目标；落盘前仍需重新检查路径。
+            self._validate_render_target(Path(out_path), expected)
 
         session = self.sessions.get_or_create(decision.skill, session_id)
         if session.phase != SessionPhase.COLLECTING:
@@ -252,7 +256,6 @@ class Orchestrator:
                 self.fsm.transition(session, "gate_pass")
                 out = None
                 if out_path is not None:
-                    expected = ".md" if contract.output == "markdown" else f".{contract.output}"
                     safe = self._validate_render_target(Path(out_path), expected)
                     safe.parent.mkdir(parents=True, exist_ok=True)
 
@@ -342,6 +345,7 @@ class Orchestrator:
 
         trace_id = uuid.uuid4().hex
         result = self.run(
+            skill_name=skill,
             request=payload.get("request", skill),
             collected=payload.get("collected", {}),
             out_path=out_path,
@@ -376,7 +380,7 @@ class Orchestrator:
                 allow_absolute=True,
             )
         except PathValidationError as exc:
-            raise RenderError(str(exc)) from exc
+            raise InvalidOutputPath(str(exc)) from exc
         assert resolved is not None
         return resolved
 
