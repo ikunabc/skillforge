@@ -149,13 +149,17 @@ uv run --extra api skillforge run --skill test-skill --input input.json --output
 
 ### `input.json` 字段
 
-**当前 `--skill` 不会强制选择技能**：仅在 JSON 未提供 `request` 时作为请求文本默认值。
-路由按 `config/routing.yaml` 的关键词命中比例打分；示例中的 `request` 已包含足够关键词。
-`needs_clarification` 表示尚未进入模型生成，可能是匹配分数不足，不一定命中了多个技能。
+`skillforge run` 必须传入 `--skill`。它直接选择指定的技能，跳过关键词路由；省略 JSON 中的 `request` 时，CLI 用技能名作为请求文本。可以直接使用[仓库中的示例](examples/test-request.json)：
+
+```bash
+uv run --extra api skillforge run --skill test-skill --input examples/test-request.json
+```
+
+通过 API 只传 `request`、不传 `skill` 时，才由路由器匹配技能。分数不足也可能返回 `needs_clarification`。
 
 | 字段        | 类型             | 说明                                                        |
 | :---------- | :--------------- | :---------------------------------------------------------- |
-| `request`   | `str`            | 用户原始请求，路由据此匹配技能                              |
+| `request`   | `str`            | 可选的请求文本，不覆盖命令行指定的技能                              |
 | `collected` | `dict[str, str]` | 已采集字段，**只保留目标技能 `required_fields` 中声明的键** |
 | `out_path`  | `str \| null`    | 输出相对路径；`.md`、`.docx` 或 `.pptx`，需匹配技能声明的 `output`。省略或为 `null` 时只返回草稿，不落盘 |
 
@@ -195,7 +199,7 @@ Markdown、Word 和 PowerPoint 技能分别使用 `.md`、`.docx` 和 `.pptx` �
 仓库提供 [examples/ppt-request.json](examples/ppt-request.json)，主题为“二选一多路选择器：从 Verilog 设计到功能验证”。
 请求包含 PPT 技能的全部八个必填字段：`member_info`、`topic_category`、`topic_title`、
 `quartus_version`、`problem_description`、`screenshots`、`code_snippet`、`discussion_focus`。
-这些字段的值均为字符串；修改题目时保留路由所需的课程关键词。
+这些字段的值均为字符串；使用下方命令时可直接修改题目，无需保留路由关键词。
 示例为快速导出测试：每页最多 3 条要点、每条不超过 20 字，不生成讲稿。
 仍需逐章调用模型生成 12 个章节；本地模型耗时取决于硬件与模型大小，门禁重写会增加调用次数。
 
