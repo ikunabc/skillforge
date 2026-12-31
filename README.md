@@ -20,7 +20,7 @@
 ## 安装
 
 ```bash
-git clone https://github.com/Skrepy0/skillforge.git
+git clone https://github.com/ikunabc/skillforge.git
 cd skillforge
 
 # 核心依赖（python-docx、python-dotenv、pyyaml）+ 开发工具（ruff / mypy / pytest / poe）
