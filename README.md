@@ -173,19 +173,16 @@ Markdown 技能生成成功后会直接在终端显示标题、章节和正文�
 Markdown、Word 和 PowerPoint 技能分别使用 `.md`、`.docx` 和 `.pptx` 后缀，
 文件输出均经过目录白名单和路径校验。
 
-成功时输出 JSON：
+普通生成模式先打印 JSON 摘要，不包含 `draft`。Markdown 正文和提示会另起行输出，因此不要将整个标准输出直接交给 JSON 解析器。
 
-```json
-{
-  "status": "delivered",
-  "session_id": "a1b2...",
-  "skill": "test-skill",
-  "gate": { "passed": true, "score": 1.0, "threshold": 0.8 },
-  "output_path": "result.md"
-}
-```
+| 摘要字段 | 交付成功时的值 |
+| --- | --- |
+| `status` | `delivered` |
+| `session_id`、`skill` | 本次会话 ID 和实际使用的技能名 |
+| `gate` | `GateResult` 的字符串表示，不能按 JSON 对象读取 `gate.score` |
+| `output_path` | 实际写入路径；未写入文件时为 `null` |
 
-> 实际输出中 `gate` 是 `GateResult` 数据类，被 `json.dumps(..., default=str)` 序列化为字符串。这里展示的是逻辑结构，便于阅读。
+需要结构化门禁结果时，使用下方的 [API 模式](#api-模式)。
 
 缺信息时 `status` 为 `needs_input`，`missing` 列出缺失字段，CLI 会**交互式追问**并读取终端输入后继续。门禁不通过且重写轮次用尽时 `status` 为 `fallback`，返回降级模板和失败原因。
 
