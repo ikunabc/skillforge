@@ -309,7 +309,7 @@ CHANGELOG.md          # 变更记录
 
 ```bash
 uv run poe format    # 格式化（会实际修改文件）
-uv run poe check     # lint → fmt-check → typecheck → validate → test
+uv run --extra api poe check     # lint → fmt-check → typecheck → validate → test
 ```
 
 `poe check` 不含 `format`，五步都是只读检查，本地和 CI 结果一致。提交前先跑 `poe format` 再跑 `poe check`。
@@ -317,9 +317,9 @@ uv run poe check     # lint → fmt-check → typecheck → validate → test
 ### 测试
 
 ```bash
-uv run pytest tests/unit -q                       # 只跑单元
-uv run pytest -q                                  # 全量，--cov 已在 addopts 中
-uv run pytest tests/unit/test_api_security.py -q  # 需要 --extra api
+uv run --extra api pytest tests/unit -q                       # 只跑单元
+uv run --extra api pytest -q                                  # 全量，--cov 已在 addopts 中
+uv run --extra api pytest tests/unit/test_api_security.py -q  # 需要 --extra api
 ```
 
 测试不触网，LLM 调用通过 mock 固定。API 测试用 `pytest.importorskip("fastapi")` 保护，没装 `[api]` extra 时整体跳过。

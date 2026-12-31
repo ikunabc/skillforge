@@ -60,7 +60,7 @@ uv sync --extra api
 uv run skillforge --help
 uv run skillforge validate
 uv run poe typecheck
-uv run poe check
+uv run --extra api poe check
 ```
 
 四条都通过，环境就绪。
@@ -113,7 +113,7 @@ L4 → L3 → L2 → L1
 
 ```bash
 uv run poe format      # 先格式化，会实际修改文件
-uv run poe check       # 再跑检查链
+uv run --extra api poe check       # 再跑检查链
 ```
 
 `poe check` 依次执行五步：
@@ -126,7 +126,7 @@ uv run poe check       # 再跑检查链
 | `validate`  | `skillforge validate`   | 技能包契约与 `index.json` 一致性  |
 | `test`      | `pytest -q`             | 单元 + 集成测试                   |
 
-**`poe check` 不包含 `format`**，因为 `format` 会写文件，不适合作为 CI 检查步骤。提交前先手动跑一次 `uv run poe format`，再跑 `uv run poe check` 确认其余五步全绿。
+**`poe check` 不包含 `format`**，因为 `format` 会写文件，不适合作为 CI 检查步骤。提交前先手动跑一次 `uv run poe format`，再跑 `uv run --extra api poe check` 确认其余五步全绿。
 
 **任一失败即停**。`validate` 排在 `test` 之前是有意的：先确保 CLI 入口和技能包能加载，再跑测试，避免“测试全绿但用户调不动命令行”。
 
@@ -242,9 +242,9 @@ logger.info(
 - 测试数据用 `conftest.py` 里的 fixture 或独立的样例文件，**不要在测试里硬编码大段正文**。当前仓库没有 `tests/fixtures/` 目录，需要共享样例时优先加 `conftest.py` 的 fixture。
 
 ```bash
-uv run pytest tests/unit -q                       # 只跑单元
-uv run pytest -q                                  # 全量，--cov 已在 addopts 中
-uv run pytest tests/unit/test_api_security.py -q  # 需要 --extra api
+uv run --extra api pytest tests/unit -q                       # 只跑单元
+uv run --extra api pytest -q                                  # 全量，--cov 已在 addopts 中
+uv run --extra api pytest tests/unit/test_api_security.py -q  # 需要 --extra api
 ```
 
 ### 写测试时的两个反模式
@@ -382,7 +382,7 @@ chore(config): lower routing threshold to 0.5
 ### PR 检查清单
 
 - [ ] 提交前跑过 `uv run poe format`，并已提交格式化产生的变更
-- [ ] `uv run poe check` 全绿（五步：lint → fmt-check → typecheck → validate → test）
+- [ ] `uv run --extra api poe check` 全绿（五步：lint → fmt-check → typecheck → validate → test）
 - [ ] 新增行为有对应测试
 - [ ] 改了 `shared/types.py` 或 `SKILL.md` 契约字段，同步更新了开发文档
 - [ ] 有用户可见的变更，更新了 `CHANGELOG.md` 的 `[Unreleased]`
@@ -442,7 +442,7 @@ chore(config): lower routing threshold to 0.5
 
 ### `poe check` 在 CI 里和本地结果不一致
 
-`poe check` 不含 `format`，五步都是只读操作，本地和 CI 应该一致。如果确实不一致，先确认本地是否漏跑了 `uv run poe format`——未格式化的文件会让 `fmt-check` 失败，而 CI 不会替你格式化。CI 里直接跑 `uv run poe check` 即可，不需要额外调整。
+`poe check` 不含 `format`，五步都是只读操作，本地和 CI 应该一致。如果确实不一致，先确认本地是否漏跑了 `uv run poe format`——未格式化的文件会让 `fmt-check` 失败，而 CI 不会替你格式化。CI 里直接跑 `uv run --extra api poe check` 即可，不需要额外调整。
 
 ---
 
@@ -463,7 +463,7 @@ chore(config): lower routing threshold to 0.5
 
 版本号以 `skillforge/shared/version.py` 的 `__version__` 为唯一来源。
 发布时更新该值，将 CHANGELOG 的 Unreleased 条目移至对应版本并注明日期，
-运行 `uv run poe check` 后按版本创建发布标签。
+运行 `uv run --extra api poe check` 后按版本创建发布标签。
 
 API 每个应用实例复用一个 Orchestrator：Loader 只保存技能根路径，Router、
 GateRunner 只读配置；Renderer 每次调用创建独立文档，运行中的会话与草稿为局部对象。
