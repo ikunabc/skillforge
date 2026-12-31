@@ -224,13 +224,10 @@ uv run --extra api skillforge run --skill hnu-digital-circuit-seminar-ppt --inpu
 from skillforge.l4_interface.api import create_app
 from skillforge.l4_interface.llm_client import OpenAICompatibleClient
 
-app = create_app(
-    llm=OpenAICompatibleClient(),  # 未传时 /generate 返回 503
-    api_key="...",  # 或 SKILLFORGE_API_KEY
-    rate_limit_per_minute=30,  # 或 SKILLFORGE_RATE_LIMIT_PER_MINUTE
-    allowed_output_dir="./out",  # 或 SKILLFORGE_OUTPUT_DIR
-)
+app = create_app(llm=OpenAICompatibleClient())
 ```
+
+先在服务端配置 `SKILLFORGE_API_KEY`，并按前文配置模型凭据 `OPENAI_API_KEY`。前者用于调用本服务，后者只供服务端访问模型。省略 `api_key` 等参数时，`create_app` 才会读取对应的环境变量。
 
 启动：
 
@@ -258,7 +255,7 @@ curl -X POST http://127.0.0.1:8000/generate \
   -d '{"request": "使用 test-skill 测试技能生成内容", "collected": {"topic": "示例主题"}}'
 ```
 
-> **注意**：`.env` 由 Python 进程加载，**shell 里读不到 `$SKILLFORGE_API_KEY`**。要么 curl 里直接填 key，要么在启动 uvicorn 的 shell 里先 `source .env`（Windows 用 `. .\.env` 需配合脚本，或直接填 key 更省事）。
+服务端读取 `.env` 不会设置另一个终端的变量。调用时请使用服务端配置的 `SKILLFORGE_API_KEY`，不要把模型提供商的密钥放进 `X-API-Key`。
 
 已知技能时可直接传 `"skill": "test-skill"`，此时可省略 `request`。指定的技能不存在时返回 404，`out_path` 后缀与技能格式不符时在调用模型前返回 400。
 
