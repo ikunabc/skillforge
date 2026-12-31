@@ -32,7 +32,7 @@ uv sync --extra api
 
 ### 配置环境变量
 
-首次使用时复制 `.env.example` 为 `.env`，填入配置；已有 `.env` 时直接编辑，避免覆盖：
+首次使用时复制 `.env.example` 为 `.env`，填入配置：
 
 ```bash
 # Linux/macOS
