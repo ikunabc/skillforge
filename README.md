@@ -263,23 +263,24 @@ curl -X POST http://127.0.0.1:8000/generate \
 
 ## Agent 宿主
 
-`agent_host.handle` 是给 Claude/Codex/Cursor 等宿主的纯函数接口，不阻塞、不 I/O：
+`agent_host.handle` 是同步接口。它不会从终端读取输入，模型调用仍可能耗时。宿主收到 `needs_input` 后，可显示 `questions`，按 `missing` 中的字段名收集回答，再携带完整资料重新调用：
 
 ```python
 from skillforge.l4_interface.agent_host import handle
 from skillforge.l4_interface.llm_client import OpenAICompatibleClient
 
-result = handle(
-    request="使用 test-skill 测试技能生成内容",
-    collected={"topic": "示例主题"},
-    llm=OpenAICompatibleClient(),
-)
+client = OpenAICompatibleClient()
+request = "使用 test-skill 测试技能生成内容"
+collected = {}
+result = handle(request=request, collected=collected, llm=client)
 if result["status"] == "needs_input":
-    # 宿主负责向用户追问，补全后重调
-    ...
+    for key, question in zip(result["missing"], result["questions"]):
+        collected[key] = input(question + " ")  # 在图形宿主中换成表单输入
+    result = handle(request=request, collected=collected, llm=client)
+print(result["status"])
 ```
 
-`handle` 内部同样调用 `load_project_dotenv()`，不需要额外加载 `.env`。
+示例中的 `OpenAICompatibleClient()` 会加载 `.env`。`handle` 返回的字典已移除 `draft`，不要从中读取草稿对象。
 
 ## 项目结构
 
