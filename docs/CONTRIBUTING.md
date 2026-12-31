@@ -28,8 +28,10 @@
 
 ### 初始化
 
+如果通过 Fork 提交贡献，请将下方克隆地址换成自己的 Fork 地址。克隆后可用 `git remote -v` 确认推送目标。
+
 ```bash
-git clone https://github.com/Skrepy0/skillforge.git
+git clone https://github.com/ikunabc/skillforge.git
 cd skillforge
 
 # 核心依赖 + 开发工具（pytest / ruff / mypy / poe / httpx）
